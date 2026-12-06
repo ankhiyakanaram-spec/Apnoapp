@@ -6,4 +6,5 @@
     <string name="nav_bookings">Bookings</string>
     <string name="nav_dashboard">Dashboard</string>
     <string name="nav_profile">Profile</string>
+    <string name="default_web_client_id">943830358079-rpnqg71b78s6588ekm92ubkrg5p19ob3.apps.googleusercontent.com</string>
 </resources>
