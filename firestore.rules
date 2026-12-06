@@ -1,0 +1,215 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        ('email_verified' in request.auth.token &&
+         request.auth.token.email_verified == true &&
+         'email' in request.auth.token &&
+         request.auth.token.email == 'ankhiyakanaram@gmail.com')
+      );
+    }
+
+    function isValidTrade(trade) {
+      return trade in ['ELECTRICIAN', 'PLUMBER', 'BOTH'];
+    }
+
+    function isValidAvailability(status) {
+      return status in ['AVAILABLE', 'BUSY', 'OFF_DUTY'];
+    }
+
+    function isValidWorker(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+             data.trade is string && isValidTrade(data.trade) &&
+             data.area is string && data.area.size() >= 2 && data.area.size() <= 80 &&
+             data.experienceYears is int && data.experienceYears >= 0 && data.experienceYears <= 60 &&
+             data.visitCharge is int && data.visitCharge >= 0 && data.visitCharge <= 10000 &&
+             data.availability is string && isValidAvailability(data.availability) &&
+             data.bio is string && data.bio.size() <= 300 &&
+             data.skills is list && data.skills.size() <= 8 && (data.skills.size() == 0 || data.skills[0] is string) &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidOffer(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 80 &&
+             data.code is string && data.code.size() >= 3 && data.code.size() <= 20 &&
+             data.description is string && data.description.size() <= 240 &&
+             data.discountType in ['FLAT', 'PERCENT'] &&
+             data.discountValue is int && data.discountValue >= 1 &&
+             (data.discountType == 'FLAT' ? data.discountValue <= 5000 : data.discountValue <= 90) &&
+             data.minOrderAmount is int && data.minOrderAmount >= 0 && data.minOrderAmount <= 50000 &&
+             data.newCustomerOnly is bool &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBooking(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 60 &&
+             data.customerPhone is string && data.customerPhone.size() >= 8 && data.customerPhone.size() <= 15 &&
+             data.villageAddress is string && data.villageAddress.size() >= 4 && data.villageAddress.size() <= 160 &&
+             data.workerId is string && isValidId(data.workerId) &&
+             data.workerName is string && data.workerName.size() >= 2 && data.workerName.size() <= 60 &&
+             data.workerTrade is string && isValidTrade(data.workerTrade) &&
+             data.serviceTask is string && data.serviceTask.size() >= 2 && data.serviceTask.size() <= 80 &&
+             data.preferredSlot in ['MORNING', 'AFTERNOON', 'EVENING', 'EMERGENCY'] &&
+             data.scheduledDate is string && data.scheduledDate.size() >= 4 && data.scheduledDate.size() <= 30 &&
+             data.notes is string && data.notes.size() <= 300 &&
+             data.appliedOfferCode is string && data.appliedOfferCode.size() <= 24 &&
+             data.discountAmount is int && data.discountAmount >= 0 && data.discountAmount <= 5000 &&
+             data.estimatedCharge is int && data.estimatedCharge >= 0 && data.estimatedCharge <= 50000 &&
+             data.status in ['PENDING', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'] &&
+             data.reviewed is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReview(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.workerId is string && isValidId(data.workerId) &&
+             data.bookingId is string && data.bookingId.size() <= 128 &&
+             data.reviewerName is string && data.reviewerName.size() >= 2 && data.reviewerName.size() <= 60 &&
+             data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+             data.comment is string && data.comment.size() >= 2 && data.comment.size() <= 400 &&
+             data.visible is bool &&
+             data.adminReply is string && data.adminReply.size() <= 300 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    match /workers/{workerId} {
+      allow get: if isSignedIn() && isValidId(workerId) && (existing().active == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.active == true || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(workerId) &&
+                       incoming().keys().hasAll(['ownerId', 'name', 'trade', 'area', 'experienceYears', 'visitCharge', 'availability', 'bio', 'skills', 'active', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerId', 'name', 'trade', 'area', 'experienceYears', 'visitCharge', 'availability', 'bio', 'skills', 'active', 'createdAt', 'updatedAt']) &&
+                       incoming().ownerId == request.auth.uid &&
+                       isValidWorker(incoming()) &&
+                       isAdmin();
+
+      allow update: if isSignedIn() &&
+                       isValidId(workerId) &&
+                       isValidWorker(incoming()) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'trade', 'area', 'experienceYears', 'visitCharge', 'availability', 'bio', 'skills', 'active', 'updatedAt']) &&
+                       isAdmin();
+
+      allow delete: if isSignedIn() && isValidId(workerId) && isAdmin();
+    }
+
+    match /offers/{offerId} {
+      allow get: if isSignedIn() && isValidId(offerId) && (existing().active == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.active == true || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(offerId) &&
+                       incoming().keys().hasAll(['ownerId', 'title', 'code', 'description', 'discountType', 'discountValue', 'minOrderAmount', 'newCustomerOnly', 'active', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerId', 'title', 'code', 'description', 'discountType', 'discountValue', 'minOrderAmount', 'newCustomerOnly', 'active', 'createdAt', 'updatedAt']) &&
+                       incoming().ownerId == request.auth.uid &&
+                       isValidOffer(incoming()) &&
+                       isAdmin();
+
+      allow update: if isSignedIn() &&
+                       isValidId(offerId) &&
+                       isValidOffer(incoming()) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'code', 'description', 'discountType', 'discountValue', 'minOrderAmount', 'newCustomerOnly', 'active', 'updatedAt']) &&
+                       isAdmin();
+
+      allow delete: if isSignedIn() && isValidId(offerId) && isAdmin();
+    }
+
+    match /bookings/{bookingId} {
+      allow get: if isSignedIn() && isValidId(bookingId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(bookingId) &&
+                       incoming().keys().hasAll(['userId', 'customerName', 'customerPhone', 'villageAddress', 'workerId', 'workerName', 'workerTrade', 'serviceTask', 'preferredSlot', 'scheduledDate', 'notes', 'appliedOfferCode', 'discountAmount', 'estimatedCharge', 'status', 'reviewed', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'customerName', 'customerPhone', 'villageAddress', 'workerId', 'workerName', 'workerTrade', 'serviceTask', 'preferredSlot', 'scheduledDate', 'notes', 'appliedOfferCode', 'discountAmount', 'estimatedCharge', 'status', 'reviewed', 'createdAt', 'updatedAt']) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().reviewed == false &&
+                       isValidBooking(incoming()) &&
+                       exists(/databases/$(database)/documents/workers/$(incoming().workerId));
+
+      allow update: if isSignedIn() &&
+                       isValidId(bookingId) &&
+                       isValidBooking(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().workerId == existing().workerId &&
+                       incoming().createdAt == existing().createdAt && (
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'estimatedCharge', 'updatedAt'])) ||
+                         (existing().userId == request.auth.uid && existing().status == 'PENDING' && incoming().status == 'CANCELLED' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                         (existing().userId == request.auth.uid && existing().status == 'COMPLETED' && existing().reviewed == false && incoming().reviewed == true && incoming().diff(existing()).affectedKeys().hasOnly(['reviewed', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(bookingId) && isAdmin();
+    }
+
+    match /reviews/{reviewId} {
+      allow get: if isSignedIn() && isValidId(reviewId) && (existing().visible == true || existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.visible == true || resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(reviewId) &&
+                       incoming().keys().hasAll(['userId', 'workerId', 'bookingId', 'reviewerName', 'rating', 'comment', 'visible', 'adminReply', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'workerId', 'bookingId', 'reviewerName', 'rating', 'comment', 'visible', 'adminReply', 'createdAt', 'updatedAt']) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().visible == true &&
+                       incoming().adminReply == '' &&
+                       isValidReview(incoming()) &&
+                       exists(/databases/$(database)/documents/workers/$(incoming().workerId));
+
+      allow update: if isSignedIn() &&
+                       isValidId(reviewId) &&
+                       isValidReview(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().workerId == existing().workerId &&
+                       incoming().bookingId == existing().bookingId &&
+                       incoming().createdAt == existing().createdAt && (
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['visible', 'adminReply', 'updatedAt'])) ||
+                         (existing().userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'comment', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(reviewId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+  }
+}

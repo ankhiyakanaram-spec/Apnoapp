@@ -1,0 +1,344 @@
+{
+  "entities": {
+    "Worker": {
+      "title": "Worker",
+      "description": "Skilled electrician or plumber serving village wards.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Admin UID who registered the worker."
+        },
+        "name": {
+          "type": "string",
+          "description": "Full name of the worker."
+        },
+        "trade": {
+          "type": "string",
+          "enum": ["ELECTRICIAN", "PLUMBER", "BOTH"],
+          "description": "Service specialty."
+        },
+        "area": {
+          "type": "string",
+          "description": "Village or ward area covered."
+        },
+        "experienceYears": {
+          "type": "integer",
+          "description": "Years of field experience."
+        },
+        "visitCharge": {
+          "type": "integer",
+          "description": "Base visit charge in INR."
+        },
+        "availability": {
+          "type": "string",
+          "enum": ["AVAILABLE", "BUSY", "OFF_DUTY"],
+          "description": "Current live availability status."
+        },
+        "bio": {
+          "type": "string",
+          "description": "Short description of expertise."
+        },
+        "skills": {
+          "type": "array",
+          "description": "Up to 8 skill tags."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the worker profile is visible to customers."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "trade",
+        "area",
+        "experienceYears",
+        "visitCharge",
+        "availability",
+        "bio",
+        "skills",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Offer": {
+      "title": "Offer",
+      "description": "Promotional discount offer for new or returning village customers.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Admin UID who created the offer."
+        },
+        "title": {
+          "type": "string",
+          "description": "Offer display title."
+        },
+        "code": {
+          "type": "string",
+          "description": "Short promo code."
+        },
+        "description": {
+          "type": "string",
+          "description": "Offer details."
+        },
+        "discountType": {
+          "type": "string",
+          "enum": ["FLAT", "PERCENT"],
+          "description": "Discount calculation mode."
+        },
+        "discountValue": {
+          "type": "integer",
+          "description": "Flat INR or percentage value."
+        },
+        "minOrderAmount": {
+          "type": "integer",
+          "description": "Minimum visit charge required."
+        },
+        "newCustomerOnly": {
+          "type": "boolean",
+          "description": "Whether restricted to first-time bookings."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether offer is currently active."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "code",
+        "description",
+        "discountType",
+        "discountValue",
+        "minOrderAmount",
+        "newCustomerOnly",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Customer service booking for electric or plumbing work.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated customer UID."
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Customer name."
+        },
+        "customerPhone": {
+          "type": "string",
+          "description": "Customer phone number."
+        },
+        "villageAddress": {
+          "type": "string",
+          "description": "Village, ward, and house landmark."
+        },
+        "workerId": {
+          "type": "string",
+          "description": "Referenced worker document ID."
+        },
+        "workerName": {
+          "type": "string",
+          "description": "Worker display name snapshot."
+        },
+        "workerTrade": {
+          "type": "string",
+          "enum": ["ELECTRICIAN", "PLUMBER", "BOTH"],
+          "description": "Worker trade snapshot."
+        },
+        "serviceTask": {
+          "type": "string",
+          "description": "Selected repair or installation task."
+        },
+        "preferredSlot": {
+          "type": "string",
+          "enum": ["MORNING", "AFTERNOON", "EVENING", "EMERGENCY"],
+          "description": "Preferred visit time slot."
+        },
+        "scheduledDate": {
+          "type": "string",
+          "description": "Requested date label."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Additional problem notes."
+        },
+        "appliedOfferCode": {
+          "type": "string",
+          "description": "Applied promo offer code if any."
+        },
+        "discountAmount": {
+          "type": "integer",
+          "description": "Discount amount applied in INR."
+        },
+        "estimatedCharge": {
+          "type": "integer",
+          "description": "Estimated payable visit charge after discount."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "CONFIRMED", "IN_PROGRESS", "COMPLETED", "CANCELLED"],
+          "description": "Booking lifecycle status."
+        },
+        "reviewed": {
+          "type": "boolean",
+          "description": "Whether customer has submitted a review for this booking."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "customerName",
+        "customerPhone",
+        "villageAddress",
+        "workerId",
+        "workerName",
+        "workerTrade",
+        "serviceTask",
+        "preferredSlot",
+        "scheduledDate",
+        "notes",
+        "appliedOfferCode",
+        "discountAmount",
+        "estimatedCharge",
+        "status",
+        "reviewed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Customer rating and review for a worker.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated reviewer UID."
+        },
+        "workerId": {
+          "type": "string",
+          "description": "Reviewed worker document ID."
+        },
+        "bookingId": {
+          "type": "string",
+          "description": "Associated booking ID if any."
+        },
+        "reviewerName": {
+          "type": "string",
+          "description": "Customer display name."
+        },
+        "rating": {
+          "type": "integer",
+          "description": "Star rating from 1 to 5."
+        },
+        "comment": {
+          "type": "string",
+          "description": "Review feedback text."
+        },
+        "visible": {
+          "type": "boolean",
+          "description": "Moderation visibility flag controlled by admin."
+        },
+        "adminReply": {
+          "type": "string",
+          "description": "Optional owner response to the review."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "workerId",
+        "bookingId",
+        "reviewerName",
+        "rating",
+        "comment",
+        "visible",
+        "adminReply",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Admin role grant document keyed by UID.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Admin role marker."
+        }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/workers/{workerId}": {
+      "schema": { "$ref": "#/entities/Worker" },
+      "description": "Public catalog of village electricians and plumbers."
+    },
+    "/offers/{offerId}": {
+      "schema": { "$ref": "#/entities/Offer" },
+      "description": "New customer and seasonal discount offers."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Private customer bookings accessible by owner and admin."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Customer reviews for workers with admin moderation."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Admin UID registry."
+    }
+  }
+}

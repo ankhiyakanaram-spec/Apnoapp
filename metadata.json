@@ -1,0 +1,6 @@
+{
+  "name": "ApnoFix",
+  "description": "Village electric and plumbing services booking app with worker profiles, live availability, reviews, new customer offers, and an admin management dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
